@@ -4,11 +4,9 @@
 namespace Ipsum\Reservation\app\Location;
 
 
-use Ipsum\Reservation\app\Interfaces\TarificationInterface;
 use Carbon\CarbonInterface;
 use Exception;
 use Ipsum\Reservation\app\Models\Lieu\Lieu;
-use Ipsum\Reservation\app\Models\Prestation\Condition;
 use Ipsum\Reservation\app\Models\Prestation\Tarification;
 
 class Prestation extends \Ipsum\Reservation\app\Models\Prestation\Prestation
@@ -67,7 +65,58 @@ class Prestation extends \Ipsum\Reservation\app\Models\Prestation\Prestation
         }
 
 
-        if ($this->is_obligatoire) {
+
+        // Si une prestation à une condition sur jour, heure_max, heure_min, lieux,
+        // vérifier la validité des conditions sur le début et sur la fin
+        // pour voir s'il ne faut pas le facturer 2 fois la prestation
+
+        $montant_depart = 0;
+        $has_condition_depart = false;
+        if ($this->jour_depart !== null or $this->heure_min_depart !== null or $this->heure_max_depart !== null or ($this->condition !== 'retour' and $this->lieux->contains($lieu_debut->id))) {
+            if (
+                ($this->jour_depart === null or $this->jour_depart == $debut_at->dayOfWeekWithFerie($lieu_debut)) and
+                ($this->heure_min_depart === null or $this->heure_min_depart < $debut_at->toTimeString('minute')) and
+                ($this->heure_max_depart === null or $this->heure_max_depart > $debut_at->toTimeString('minute')) and
+                ($this->lieux->count() === 0 or ($this->condition !== 'retour' and $this->lieux->contains($lieu_debut->id)))
+            ) {
+
+                $has_condition_depart = true;
+                $prestation_lieu_depart = $this->condition !== 'retour' ? $this->lieux->find($lieu_debut->id) : null;
+                $montant_depart = $montant + ($prestation_lieu_depart ? $prestation_lieu_depart->pivot->montant : 0);
+            }
+        }
+
+        $montant_retour = 0;
+        $has_condition_retour = false;
+        if ($this->jour_retour !== null or $this->heure_min_retour !== null or $this->heure_max_retour !== null or ($this->condition !== 'depart' and $this->lieux->contains($lieu_fin->id))) {
+            if (
+                ($this->jour_retour === null or $this->jour_retour == $debut_at->dayOfWeekWithFerie($lieu_fin)) and
+                ($this->heure_min_retour === null or $this->heure_min_retour < $debut_at->toTimeString('minute')) and
+                ($this->heure_max_retour === null or $this->heure_max_retour > $debut_at->toTimeString('minute')) and
+                ($this->lieux->count() === 0 or ($this->condition !== 'depart' and $this->lieux->contains($lieu_fin->id)))
+            ) {
+
+                $has_condition_retour = true;
+                $prestation_lieu_retour = $this->condition !== 'depart' ? $this->lieux->find($lieu_fin->id) : null;
+                $montant_retour = $montant + ($prestation_lieu_retour ? $prestation_lieu_retour->pivot->montant : 0);
+            }
+        }
+
+        if ($has_condition_depart and $has_condition_retour) {
+            if($this->is_cumulable) {
+                $montant = $montant_depart + $montant_retour;
+            } else {
+                // Si pas cumulable, on prend le plus cher
+                $montant = $montant_depart > $montant_retour ? $montant_depart : $montant_retour;
+            }
+        } elseif ($has_condition_depart or $has_condition_retour) {
+            $montant = $montant_depart + $montant_retour;
+        }
+
+
+
+
+        /*if ($this->jour_depart !== null and $this->heure_min_depart !== null and $this->heure_max_depart !== null) {
             // Si une prestation de type frais à une condition sur jour, heure_max, heure_min, lieux,
             // vérifier la validité des conditions sur le début et sur la fin
             // pour voir s'il ne faut pas le facturer 2 fois la prestation
@@ -76,11 +125,11 @@ class Prestation extends \Ipsum\Reservation\app\Models\Prestation\Prestation
             $non_cumulable = 0;
 
             if (
-                $this->condition !== 'retour' and
-                ($this->jour_depart === null or $this->jour_depart == $debut_at->dayOfWeekWithFerie($lieu_debut)) and
-                ($this->heure_min_depart === null or $this->heure_min_depart < $debut_at->toTimeString()) and
-                ($this->heure_max_depart === null or $this->heure_max_depart > $debut_at->toTimeString()) and
-                (!$this->lieux->count() or $this->lieux->contains($lieu_debut->id))
+                ($this->jour_depart !== null and $this->heure_min_depart !== null and $this->heure_max_depart !== null)
+                ($this->jour_depart !== null or $this->jour_depart == $debut_at->dayOfWeekWithFerie($lieu_debut)) and
+                ($this->heure_min_depart !== null or $this->heure_min_depart < $debut_at->toTimeString()) and
+                ($this->heure_max_depart !== null or $this->heure_max_depart > $debut_at->toTimeString()) and
+                ($this->condition !== 'retour' and (!$this->lieux->count() or $this->lieux->contains($lieu_debut->id)))
             ) {
                 $prestation_lieu_debut = $this->lieux->find($lieu_debut->id);
                 if ($prestation_lieu_debut) {
@@ -96,12 +145,11 @@ class Prestation extends \Ipsum\Reservation\app\Models\Prestation\Prestation
             }
 
             if (
-                $this->condition !== 'depart' and
                 !$non_cumulable and
                 ($this->jour_retour === null or $this->jour_retour == $fin_at->dayOfWeekWithFerie($lieu_fin)) and
                 ($this->heure_min_retour === null or $this->heure_min_retour < $fin_at->toTimeString()) and
                 ($this->heure_max_retour === null or $this->heure_max_retour > $fin_at->toTimeString()) and
-                (!$this->lieux->count() or $this->lieux->contains($lieu_fin->id))
+                ($this->condition !== 'depart' and (!$this->lieux->count() or $this->lieux->contains($lieu_fin->id)))
             ) {
 
                 $prestation_lieu_fin = $this->lieux->find($lieu_fin->id);
@@ -122,7 +170,7 @@ class Prestation extends \Ipsum\Reservation\app\Models\Prestation\Prestation
                 $montant += $prestation_lieu->pivot->montant;
             }
 
-        }
+        }*/
 
         $quantite_calcul = $this->quantite;
         if($this->quantite_gratuite !== null ){

@@ -32,6 +32,90 @@
             </div>
         </div>
         <div class="box-body">
+
+            @if ($prestation->exists and
+                ($prestation->age_max !== null or $prestation->age_min !== null or
+                $prestation->duree_min !== null or $prestation->duree_max !== null or
+                $prestation->categories->count() or
+                $prestation->jour_depart !== null or $prestation->heure_min_depart !== null or $prestation->heure_max_depart !== null or
+                $prestation->jour_retour !== null or $prestation->heure_min_retour !== null or $prestation->heure_max_retour !== null or
+                $prestation->lieux->count()
+                ))
+                <div class="alert alert-info">
+                    <h3>Condition de la prestation</h3>
+                    @if ($prestation->age_max or $prestation->age_min)
+                        Âge (non inclus) :
+                        @if ($prestation->age_max and $prestation->age_min)
+                            entre {{ $prestation->age_min }} ans et {{ $prestation->age_max }} ans
+                        @elseif($prestation->age_min)
+                            supérieur à {{ $prestation->age_min }} ans
+                        @else
+                            inférieur  à {{ $prestation->age_max }} ans
+                        @endif
+                        <br>
+                    @endif
+                    @if ($prestation->duree_min or $prestation->duree_max)
+                        Durée de réservation (inclus) :
+                        @if ($prestation->duree_min and $prestation->duree_max)
+                            entre {{ $prestation->duree_min }} jour{{ $prestation->duree_min === 1 ? '' : 's' }} et {{ $prestation->duree_max  }} jours
+                        @elseif($prestation->duree_max)
+                            jusqu'à {{ $prestation->duree_max }} jours
+                        @else
+                            à partir de {{ $prestation->duree_min }} jour{{ $prestation->duree_min === 1 ? '' : 's' }}
+                        @endif
+                        <br>
+                    @endif
+                    @if ($prestation->categories->count())
+                        Uniquement sur les catégories : {{ $prestation->categories->implode('nom', ', ') }}<br>
+                    @endif
+                    -----------<br>
+                    @if ($prestation->jour_depart !== null or $prestation->heure_min_depart !== null or $prestation->heure_max_depart !== null or ($prestation->condition !== 'retour' and $prestation->lieux->count()))
+                        @php $has_ou = true @endphp
+                        Départ :
+                        @if ($prestation->jour_depart !== null)
+                            {{ \Ipsum\Reservation\app\Models\Lieu\Horaire::JOURS[$prestation->jour_depart] }}
+                        @endif
+                        @if ($prestation->heure_min_depart or $prestation->heure_max_depart)
+                            @if ($prestation->heure_min_depart and $prestation->heure_max_depart)
+                                entre {{ $prestation->heure_min_depart }} et {{ $prestation->heure_max_depart }} (non inclus)
+                            @elseif($prestation->heure_min_depart)
+                                après {{ $prestation->heure_min_depart }}
+                            @else
+                                avant {{ $prestation->heure_max_depart }}
+                            @endif
+                            @if ($prestation->lieux->count() and $prestation->condition !== 'retour')
+                                sur {{ $prestation->lieux->count() > 1 ? 'les lieux' : 'le lieu' }} {{ $prestation->lieux->implode('nom', ', ') }}
+                            @endif
+                        @endif
+                        <br>
+                    @endif
+                    @if ($prestation->jour_retour !== null or $prestation->heure_min_retour !== null or $prestation->heure_max_retour !== null or ($prestation->condition !== 'depart' and $prestation->lieux->count()))
+                        @if ($has_ou)
+                            OU
+                        @endif
+                        Retour :
+                        @if ($prestation->jour_retour !== null)
+                            {{ \Ipsum\Reservation\app\Models\Lieu\Horaire::JOURS[$prestation->jour_retour] }}
+                        @endif
+                        @if ($prestation->heure_min_retour or $prestation->heure_max_retour)
+                            @if ($prestation->heure_min_retour and $prestation->heure_max_retour)
+                                entre {{ $prestation->heure_min_retour }} et {{ $prestation->heure_max_retour }} (non inclus)
+                            @elseif($prestation->heure_min_retour)
+                                après {{ $prestation->heure_min_retour }}
+                            @else
+                                avant {{ $prestation->heure_max_retour }}
+                            @endif
+                            @if ($prestation->lieux->count() and $prestation->condition !== 'depart')
+                                sur {{ $prestation->lieux->count() > 1 ? 'les lieux' : 'le lieu' }} {{ $prestation->lieux->implode('nom', ', ') }}<br>
+                            @endif
+                        @endif
+                        <br>
+                    @endif
+                </div>
+
+            @endif
+
+
             <div class="form-row">
                 {{ Aire::input('nom', 'Nom*')->required()->groupAddClass('col-md-6') }}
                 {{ Aire::select(collect(['' => '---- Types -----'])->union($types), 'type_id', 'Type*')->groupAddClass('col-md-6') }}
@@ -122,7 +206,7 @@
 
                     {{-- Section Retour --}}
                     <h5 class="text-primary border-bottom pb-2 mb-3">
-                        Conditions au retour
+                        <span class="badge badge-light">OU</span> conditions au retour
                     </h5>
                     <div class="form-row">
                         <div class="form-group col-md-4" data-aire-component="group" data-aire-for="jour_retour">
