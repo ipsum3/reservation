@@ -42,7 +42,7 @@
                 $prestation->lieux->count()
                 ))
                 <div class="alert alert-info">
-                    <h3>Condition de la prestation</h3>
+                    <h3>Condition pour ajouter la prestation à une réservation</h3>
                     @if ($prestation->age_max or $prestation->age_min)
                         Âge (non inclus) :
                         @if ($prestation->age_max and $prestation->age_min)
@@ -83,14 +83,14 @@
                             @else
                                 avant {{ $prestation->heure_max_depart }}
                             @endif
-                            @if ($prestation->lieux->count() and $prestation->condition !== 'retour')
-                                sur {{ $prestation->lieux->count() > 1 ? 'les lieux' : 'le lieu' }} {{ $prestation->lieux->implode('nom', ', ') }}
-                            @endif
+                        @endif
+                        @if ($prestation->lieux->count() and $prestation->condition !== 'retour')
+                            sur {{ $prestation->lieux->count() > 1 ? 'les lieux' : 'le lieu' }} {{ $prestation->lieux->implode('nom', ', ') }}
                         @endif
                         <br>
                     @endif
                     @if ($prestation->jour_retour !== null or $prestation->heure_min_retour !== null or $prestation->heure_max_retour !== null or ($prestation->condition !== 'depart' and $prestation->lieux->count()))
-                        @if ($has_ou)
+                        @if ($has_ou ?? false)
                             OU
                         @endif
                         Retour :
@@ -105,10 +105,10 @@
                             @else
                                 avant {{ $prestation->heure_max_retour }}
                             @endif
+                        @endif
                             @if ($prestation->lieux->count() and $prestation->condition !== 'depart')
                                 sur {{ $prestation->lieux->count() > 1 ? 'les lieux' : 'le lieu' }} {{ $prestation->lieux->implode('nom', ', ') }}<br>
                             @endif
-                        @endif
                         <br>
                     @endif
                 </div>

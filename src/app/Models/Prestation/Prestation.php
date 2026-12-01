@@ -177,34 +177,42 @@ class Prestation extends BaseModel
                 $query->where('id', $categorie->id);
             })->orWhereDoesntHave('categories');
         })
-
-        /*// Lieux
-        ->where(function (Builder $query) use ($lieu_debut, $lieu_fin) {
-            $query->whereHas('lieux', function (Builder $query) use ($lieu_debut, $lieu_fin) {
-                $query->where(function (Builder $query) use ($lieu_debut) {
-                    $query->where('id', $lieu_debut->id)->where(function (Builder $query) {
-                        $query->where('condition', '!=', 'retour')->orWhereNull('condition');
+            /*// Lieux
+            ->where(function (Builder $query) use ($lieu_debut, $lieu_fin) {
+                $query->whereHas('lieux', function (Builder $query) use ($lieu_debut, $lieu_fin) {
+                    $query->where(function (Builder $query) use ($lieu_debut) {
+                        $query->where('id', $lieu_debut->id)->where(function (Builder $query) {
+                            $query->where('condition', '!=', 'retour')->orWhereNull('condition');
+                        });
+                    })->orWhere(function (Builder $query) use ($lieu_fin) {
+                        $query->where('id', $lieu_fin->id)->where(function (Builder $query) {
+                            $query->where('condition', '!=', 'depart')->orWhereNull('condition');
+                        });
                     });
-                })->orWhere(function (Builder $query) use ($lieu_fin) {
-                    $query->where('id', $lieu_fin->id)->where(function (Builder $query) {
-                        $query->where('condition', '!=', 'depart')->orWhereNull('condition');
-                    });
-                });
-            })->orWhereDoesntHave('lieux');
-        })*/
+                })->orWhereDoesntHave('lieux');
+            })*/
 
-        // Type de véhicule
-        ->where(function (Builder $query) use ($categorie) {
-            $query->where('categorie_type_id', $categorie->type_id)->orWhereNull('categorie_type_id');
-        });
+            // Type de véhicule
+            /*->where(function (Builder $query) use ($categorie) {
+                $query->where('categorie_type_id', $categorie->type_id)->orWhereNull('categorie_type_id');
+            })*/;
 
         // Conditions sur le départ et le retour
         $query->where(function (Builder $query) use ($debut_at, $lieu_debut, $fin_at, $lieu_fin) {
-            $query->where(function (Builder $query) use ($debut_at, $lieu_debut) {
+            $query->where(function (Builder $query) {
+                $query->whereNull('jour_depart')
+                    ->whereNull('heure_max_depart')
+                    ->whereNull('heure_min_depart')
+                    ->whereNull('jour_retour')
+                    ->whereNull('heure_max_retour')
+                    ->whereNull('heure_min_retour')
+                    ->doesntHave('lieux');
+            });
+            $query->orWhere(function (Builder $query) use ($debut_at, $lieu_debut) {
                 $query->where(function (Builder $query) {
                     // On exclue le cas ou il n'y a pas de conditions sur le départ
                     $query->whereNotNull('jour_depart')
-                        ->orWhereNotNull('heure_max_depart')
+                        ->orWhereNotNull('heure_min_depart')
                         ->orWhereNotNull('heure_max_depart')
                         ->orWhere(function (Builder $query) {
                             $query->has('lieux')->where(function (Builder $query) {
@@ -216,116 +224,129 @@ class Prestation extends BaseModel
                         $query->where('jour_depart', $debut_at->dayOfWeekWithFerie($lieu_debut))->orWhereNull('jour_depart');
                     });
                     $query->where(function (Builder $query) use ($debut_at) {
-                        $query->where('heure_max_depart', '>', $debut_at->toTimeString())->orWhereNull('heure_max_depart');
+                        $query->where('heure_max_depart', '>', $debut_at->toTimeString('minute'))->orWhereNull('heure_max_depart');
                     });
                     $query->where(function (Builder $query) use ($debut_at) {
-                        $query->where('heure_min_depart', '<', $debut_at->toTimeString())->orWhereNull('heure_min_depart');
+                        $query->where('heure_min_depart', '<', $debut_at->toTimeString('minute'))->orWhereNull('heure_min_depart');
                     });
-                    $query->whereHas('lieux', function (Builder $query) use ($lieu_debut) {
-                        $query->where('id', $lieu_debut->id)->where(function (Builder $query) {
-                            $query->where('condition', '!=', 'retour')->orWhereNull('condition');
+                    $query->where(function (Builder $query) use ($lieu_debut) {
+                        $query->where(function (Builder $query) use ($lieu_debut) {
+                            $query->whereHas('lieux', function (Builder $query) use ($lieu_debut) {
+                                $query->where('id', $lieu_debut->id);
+                            })->where(function (Builder $query) {
+                                $query->where('condition', '!=', 'retour')->orWhereNull('condition');
+                            });
+                        })->orWhere(function (Builder $query) use ($lieu_debut) {
+                            $query->doesntHave('lieux');
                         });
                     });
+
                 });
             })->orWhere(function (Builder $query) use ($fin_at, $lieu_fin) {
                 $query->where(function (Builder $query) {
                     // On exclue le cas ou il n'y a pas de conditions sur le retour
                     $query->whereNotNull('jour_retour')
                         ->orWhereNotNull('heure_max_retour')
-                        ->orWhereNotNull('heure_max_retour')
+                        ->orWhereNotNull('heure_min_depart')
                         ->orWhere(function (Builder $query) {
                             $query->has('lieux')->where(function (Builder $query) {
                                 $query->where('condition', '!=', 'depart')->orWhereNull('condition');
                             });
-                        });;
+                        });
                 })->where(function (Builder $query) use ($fin_at, $lieu_fin) {
                     $query->where(function (Builder $query) use ($fin_at, $lieu_fin) {
                         $query->where('jour_retour', $fin_at->dayOfWeekWithFerie($lieu_fin))->orWhereNull('jour_retour');
                     });
                     $query->where(function (Builder $query) use ($fin_at) {
-                        $query->where('heure_max_retour', '>', $fin_at->toTimeString())->orWhereNull('heure_max_retour');
+                        $query->where('heure_max_retour', '>', $fin_at->toTimeString('minute'))->orWhereNull('heure_max_retour');
                     });
                     $query->where(function (Builder $query) use ($fin_at) {
-                        $query->where('heure_min_retour', '<', $fin_at->toTimeString())->orWhereNull('heure_min_retour');
+                        $query->where('heure_min_retour', '<', $fin_at->toTimeString('minute'))->orWhereNull('heure_min_retour');
                     });
-                    $query->whereHas('lieux', function (Builder $query) use ($lieu_fin) {
-                        $query->where('id', $lieu_fin->id)->where(function (Builder $query) {
-                            $query->where('condition', '!=', 'depart')->orWhereNull('condition');
+                    $query->where(function (Builder $query) use ($lieu_fin) {
+                        $query->where(function (Builder $query) use ($lieu_fin) {
+                            $query->whereHas('lieux', function (Builder $query) use ($lieu_fin) {
+                                $query->where('id', $lieu_fin->id);
+                            })->where(function (Builder $query) {
+                                $query->where('condition', '!=', 'depart')->orWhereNull('condition');
+                            });
+                        })->orWhere(function (Builder $query) use ($lieu_fin) {
+                            $query->doesntHave('lieux');
                         });
                     });
                 });
             });
         });
 
-        
-/*        $query->where(function (Builder $query) use ($debut_at, $fin_at) {
-            $query->where(function (Builder $query) use ($debut_at, $fin_at) {
-                $query->whereNotNull('heure_max_depart')->whereNotNull('heure_max_retour')
-                    ->where(function (Builder $query) use ($debut_at, $fin_at) {
-                        $query->where('heure_max_depart', '>', $debut_at->toTimeString())->orWhere('heure_max_retour', '>', $fin_at->toTimeString());
+
+        /*        $query->where(function (Builder $query) use ($debut_at, $fin_at) {
+                    $query->where(function (Builder $query) use ($debut_at, $fin_at) {
+                        $query->whereNotNull('heure_max_depart')->whereNotNull('heure_max_retour')
+                            ->where(function (Builder $query) use ($debut_at, $fin_at) {
+                                $query->where('heure_max_depart', '>', $debut_at->toTimeString())->orWhere('heure_max_retour', '>', $fin_at->toTimeString());
+                            });
+                    })->orWhere(function (Builder $query) use ($debut_at, $fin_at) {
+                        $query->where(function (Builder $query) {
+                            $query->whereNull('heure_max_depart')->orWhereNull('heure_max_retour');
+                        });
+                        $query->where(function (Builder $query) use ($debut_at) {
+                            $query->where('heure_max_depart', '>', $debut_at->toTimeString())->orWhereNull('heure_max_depart');
+                        });
+                        $query->where(function (Builder $query) use ($fin_at) {
+                            $query->where('heure_max_retour', '>', $fin_at->toTimeString())->orWhereNull('heure_max_retour');
+                        });
                     });
-            })->orWhere(function (Builder $query) use ($debut_at, $fin_at) {
-                $query->where(function (Builder $query) {
-                    $query->whereNull('heure_max_depart')->orWhereNull('heure_max_retour');
                 });
-                $query->where(function (Builder $query) use ($debut_at) {
-                    $query->where('heure_max_depart', '>', $debut_at->toTimeString())->orWhereNull('heure_max_depart');
-                });
-                $query->where(function (Builder $query) use ($fin_at) {
-                    $query->where('heure_max_retour', '>', $fin_at->toTimeString())->orWhereNull('heure_max_retour');
-                });
-            });
-        });
 
 
-        $query->where(function (Builder $query) use ($debut_at, $fin_at) {
-            $query->where(function (Builder $query) use ($debut_at, $fin_at) {
-                $query->whereNotNull('heure_min_depart')->whereNotNull('heure_min_retour')
-                    ->where(function (Builder $query) use ($debut_at, $fin_at) {
-                        $query->where('heure_min_depart', '<', $debut_at->toTimeString())->orWhere('heure_min_retour', '<', $fin_at->toTimeString());
+                $query->where(function (Builder $query) use ($debut_at, $fin_at) {
+                    $query->where(function (Builder $query) use ($debut_at, $fin_at) {
+                        $query->whereNotNull('heure_min_depart')->whereNotNull('heure_min_retour')
+                            ->where(function (Builder $query) use ($debut_at, $fin_at) {
+                                $query->where('heure_min_depart', '<', $debut_at->toTimeString())->orWhere('heure_min_retour', '<', $fin_at->toTimeString());
+                            });
+                    })->orWhere(function (Builder $query) use ($debut_at, $fin_at) {
+                        $query->where(function (Builder $query) {
+                            $query->whereNull('heure_min_depart')->orWhereNull('heure_min_retour');
+                        });
+                        $query->where(function (Builder $query) use ($debut_at) {
+                            $query->where('heure_min_depart', '<', $debut_at->toTimeString())->orWhereNull('heure_min_depart');
+                        });
+                        $query->where(function (Builder $query) use ($fin_at) {
+                            $query->where('heure_min_retour', '<', $fin_at->toTimeString())->orWhereNull('heure_min_retour');
+                        });
                     });
-            })->orWhere(function (Builder $query) use ($debut_at, $fin_at) {
-                $query->where(function (Builder $query) {
-                    $query->whereNull('heure_min_depart')->orWhereNull('heure_min_retour');
                 });
-                $query->where(function (Builder $query) use ($debut_at) {
-                    $query->where('heure_min_depart', '<', $debut_at->toTimeString())->orWhereNull('heure_min_depart');
-                });
-                $query->where(function (Builder $query) use ($fin_at) {
-                    $query->where('heure_min_retour', '<', $fin_at->toTimeString())->orWhereNull('heure_min_retour');
-                });
-            });
-        });
 
 
-        // Jour de la semaine
-        $query->where(function (Builder $query) use ($debut_at, $fin_at, $lieu_debut, $lieu_fin) {
-            $query->where(function (Builder $query) use ($debut_at, $fin_at, $lieu_debut, $lieu_fin) {
-                $query->whereNotNull('jour_depart')->whereNotNull('jour_retour')
-                    ->where(function (Builder $query) use ($debut_at, $fin_at, $lieu_debut, $lieu_fin) {
-                        $query->where('jour_depart', $debut_at->dayOfWeekWithFerie($lieu_debut))->orWhere('jour_retour', $fin_at->dayOfWeekWithFerie($lieu_fin));
+                // Jour de la semaine
+                $query->where(function (Builder $query) use ($debut_at, $fin_at, $lieu_debut, $lieu_fin) {
+                    $query->where(function (Builder $query) use ($debut_at, $fin_at, $lieu_debut, $lieu_fin) {
+                        $query->whereNotNull('jour_depart')->whereNotNull('jour_retour')
+                            ->where(function (Builder $query) use ($debut_at, $fin_at, $lieu_debut, $lieu_fin) {
+                                $query->where('jour_depart', $debut_at->dayOfWeekWithFerie($lieu_debut))->orWhere('jour_retour', $fin_at->dayOfWeekWithFerie($lieu_fin));
+                            });
+                    })->orWhere(function (Builder $query) use ($debut_at, $fin_at, $lieu_debut, $lieu_fin) {
+                        $query->where(function (Builder $query) {
+                            $query->whereNull('jour_depart')->orWhereNull('jour_retour');
+                        });
+                        $query->where(function (Builder $query) use ($debut_at, $lieu_debut) {
+                            $query->where('jour_depart', $debut_at->dayOfWeekWithFerie($lieu_debut))->orWhereNull('jour_depart');
+                        })
+                            ->where(function (Builder $query) use ($fin_at, $lieu_fin) {
+                                $query->where('jour_retour', $fin_at->dayOfWeekWithFerie($lieu_fin))->orWhereNull('jour_retour');
+                            });
                     });
-            })->orWhere(function (Builder $query) use ($debut_at, $fin_at, $lieu_debut, $lieu_fin) {
-                $query->where(function (Builder $query) {
-                    $query->whereNull('jour_depart')->orWhereNull('jour_retour');
-                });
-                $query->where(function (Builder $query) use ($debut_at, $lieu_debut) {
-                    $query->where('jour_depart', $debut_at->dayOfWeekWithFerie($lieu_debut))->orWhereNull('jour_depart');
-                })
-                    ->where(function (Builder $query) use ($fin_at, $lieu_fin) {
-                        $query->where('jour_retour', $fin_at->dayOfWeekWithFerie($lieu_fin))->orWhereNull('jour_retour');
-                    });
-            });
-        });*/
+                });*/
 
 
         // Durée de réservation
         $query->where(function (Builder $query) use ($debut_at, $fin_at) {
             $query->where('duree_min', '<=', Reservation::calculDuree($debut_at, $fin_at))->orWhereNull('duree_min');
         })
-        ->where(function (Builder $query) use ($debut_at, $fin_at) {
-            $query->where('duree_max', '>=', Reservation::calculDuree($debut_at, $fin_at))->orWhereNull('duree_max');
-        });
+            ->where(function (Builder $query) use ($debut_at, $fin_at) {
+                $query->where('duree_max', '>=', Reservation::calculDuree($debut_at, $fin_at))->orWhereNull('duree_max');
+            });
 
         // Age
         if ($age !== null) {
