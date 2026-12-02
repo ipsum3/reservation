@@ -220,7 +220,12 @@ class Location
             /* @var $categorie Categorie */
             foreach ($conditions as $condition) {
                 try {
-                    $categorie->devis->add($this->clone()->setCategorie($categorie)->setCondition($condition)->devis(true)->calculer());
+                    // Condition pour bouton paiement sur place
+                    $devis = $this->clone()->setCategorie($categorie)->setCondition($condition)->devis(true)->calculer();
+
+                    if($condition->montant_min <= $devis->getTotal()) {
+                        $categorie->devis->add($devis);
+                    }
                 } catch (PrixInvalide $exception) { }
             }
             if ($categorie->devis->count()) {
