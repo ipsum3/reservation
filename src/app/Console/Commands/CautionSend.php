@@ -4,6 +4,7 @@ namespace Ipsum\Reservation\app\Console\Commands;
 
 use Carbon\Carbon;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Mail;
 use Ipsum\Reservation\app\Mail\CautionRequestMail;
 use Ipsum\Reservation\app\Models\Reservation\Reservation;
@@ -26,7 +27,7 @@ class CautionSend extends Command
     {
         $days = config('ipsum.reservation.caution_days_before_departure');
 
-        $start = Carbon::today(); // TODO VOIR POUR LES RESA EFFECTUER LE JOUR MEME
+        $start = Carbon::today(); // TODO VOIR POUR LES RESA EFFECTUÉES LE JOUR MEME
         $end   = Carbon::today()->addDays($days)->endOfDay();
 
         // Sélectionne les réservations confirmées prévues dans la fenêtre de temps
@@ -35,6 +36,9 @@ class CautionSend extends Command
             ->whereBetween('debut_at', [$start, $end])
             ->wherenull('caution_url')
             ->whereNotNull('caution')
+            ->when((bool)config('ipsum.reservation.caution_prestation_id'), function (Builder $query) {
+                $query->whereRaw("JSON_CONTAINS(JSON_EXTRACT(`prestations`, '$**.id'), ?)", [config('ipsum.reservation.caution_prestation_id')]);
+            })
             ->chunkById(100, function ($reservations) {
 
                 foreach ($reservations as $reservation) {

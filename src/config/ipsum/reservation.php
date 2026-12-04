@@ -132,6 +132,7 @@ return [
     'caution_provider' => env('CAUTION_PROVIDER'),
     'caution_days_before_departure' => 5,
     'caution_paiement_moyen_id' => env('CAUTION_PAIEMENT_MOYEN_ID'),
+    'caution_prestation_id' => env('CAUTION_PRESTATION_ID'),
     'caution_token'      => env('CAUTION_API_TOKEN'),
     'caution_secret'    => env('CAUTION_SECRET'),
     'caution_account_id' => env('CAUTION_ACCOUNT_ID'),
