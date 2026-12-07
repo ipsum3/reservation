@@ -16,9 +16,11 @@
         </div>
         <div class="box-body">
 
-            <div class="alert alert-secondary" role="alert">
-                Les jours fériés "{{ config('ipsum.reservation.jours-feries.zone') }}" seront automatiquement ajoutées
-            </div>
+            @if (config('ipsum.reservation.jours-feries.zone'))
+                <div class="alert alert-secondary" role="alert">
+                    Les jours fériés "{{ config('ipsum.reservation.jours-feries.zone') }}" seront automatiquement ajoutées
+                </div>
+            @endif
 
             {{ Aire::open()->class('form-inline mt-4 mb-1')->route('admin.lieuFerie.index') }}
             <label class="sr-only" for="search">Recherche</label>
