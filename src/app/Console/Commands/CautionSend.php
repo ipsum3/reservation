@@ -37,7 +37,7 @@ class CautionSend extends Command
             ->wherenull('caution_url')
             ->whereNotNull('caution')
             ->when((bool)config('ipsum.reservation.caution_prestation_id'), function (Builder $query) {
-                $query->whereRaw("JSON_CONTAINS(JSON_EXTRACT(`prestations`, '$**.id'), ?)", [config('ipsum.reservation.caution_prestation_id')]);
+                $query->whereRaw("JSON_CONTAINS(JSON_EXTRACT(`prestations`, '$**.id'), ?)", ['"'.config('ipsum.reservation.caution_prestation_id').'"']);
             })
             ->chunkById(100, function ($reservations) {
 
