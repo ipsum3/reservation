@@ -33,11 +33,11 @@
         </div>
         <div class="box-body">
             <div class="form-row">
-                {{ Aire::input('nom', 'Nom*')->groupAddClass('col-md-6') }}
-                {{ Aire::input('modeles', 'Modéles*')->groupAddClass('col-md-6') }}
+                {{ Aire::input('nom', 'Nom*')->required()->groupAddClass('col-md-6') }}
+                {{ Aire::input('modeles', 'Modéles*')->required()->groupAddClass('col-md-6') }}
             </div>
             @if ($types->count() > 1)
-                {{ Aire::select(collect(['' => '---- Types -----'])->union($types), 'type_id', 'Type*') }}
+                {{ Aire::select(collect(['' => '---- Types -----'])->union($types), 'type_id', 'Type*')->required() }}
             @else
                 {{ Aire::hidden('type_id', $types->take(1)->keys()->first()) }}
             @endif
@@ -60,8 +60,8 @@
                 <div class="box-body">
 
                     <div class="form-row">
-                        {{ Aire::number('place', 'Place*')->groupAddClass('col-md-4') }}
-                        {{ Aire::number('porte', 'Porte*')->groupAddClass('col-md-4') }}
+                        {{ Aire::number('place', 'Place*')->required()->groupAddClass('col-md-4') }}
+                        {{ Aire::number('porte', 'Porte')->groupAddClass('col-md-4') }}
                         {{ Aire::number('bagage', 'Nbr bagages')->groupAddClass('col-md-4') }}
                     </div>
                     <div class="form-row">
@@ -107,8 +107,8 @@
                 </div>
                 <div class="box-body">
                     <div class="form-row">
-                        {{ Aire::number('age_minimum', 'Age minimum*')->groupAddClass('col-md-6') }}
-                        {{ Aire::number('annee_permis_minimum', "Années minimum*")->groupAddClass('col-md-6')->helpText("Nombre d'années de permis minimum") }}
+                        {{ Aire::number('age_minimum', 'Age minimum*')->required()->groupAddClass('col-md-6') }}
+                        {{ Aire::number('annee_permis_minimum', "Années minimum*")->required()->groupAddClass('col-md-6')->helpText("Nombre d'années de permis minimum") }}
                         {{ Aire::number('caution', 'Caution (€)')->setAttribute('step', 0.01)->groupAddClass('col-md-6') }}
                         {{ Aire::number('franchise', 'Franchise (€)')->setAttribute('step', 0.01)->groupAddClass('col-md-6') }}
                     </div>

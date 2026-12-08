@@ -59,7 +59,7 @@ class StoreCategorie extends FormRequest
             "description" => '',
 
             "place" => 'required|integer|min:1|max:50',
-            "porte" => 'required|integer|min:1|max:10',
+            "porte" => 'nullable|integer|min:1|max:10',
             "bagage" => 'nullable|integer|min:1|max:20',
             "volume" => 'nullable|integer',
             "reservoir_capacite" => 'nullable|numeric',
